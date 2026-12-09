@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring Ganti Meter — PLN ULP Pelabuhan Ratu</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- TAB LOGIN (PLN Control Room Portal) -->
+  <section id="loginView" class="login-shell">
+    <div class="login-backdrop-grid" aria-hidden="true"></div>
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <div>
+          <div class="login-org">PLN ULP Pelabuhan Ratu · Unit 53631</div>
+          <h1>Monitoring Ganti Meter</h1>
+        </div>
+      </div>
+
+      <div class="role-tabs" role="tablist">
+        <button type="button" class="role-tab active" data-role="VIEWER">Viewer / SPV</button>
+        <button type="button" class="role-tab" data-role="ADMIN">Admin Yanbung</button>
+      </div>
+
+      <div id="loginError" class="login-error hidden"></div>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="field">
+          <label for="loginUser">Username</label>
+          <div class="input-wrap">
+            <input id="loginUser" type="text" placeholder="admin atau viewer" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="loginPin">PIN Akses</label>
+          <div class="input-wrap">
+            <input id="loginPin" type="password" placeholder="Masukkan PIN" required />
+            <button type="button" id="togglePinBtn" class="pin-toggle">Lihat</button>
+          </div>
+        </div>
+        <button type="submit" id="btnLoginSubmit" class="btn btn-cyan btn-full">Masuk ke Control Room</button>
+      </form>
+
+      <div id="demoNotice" class="demo-box hidden">
+        <p>Mode pratinjau offline aktif (URL Apps Script belum diisi di <code>js/config.js</code>):</p>
+        <div class="demo-btns">
+          <button type="button" id="btnDemoAdmin" class="btn btn-cyan">Demo Admin</button>
+          <button type="button" id="btnDemoViewer" class="btn btn-ghost-dark">Demo Viewer</button>
+        </div>
+      </div>
+    </div>
+    <div class="login-foot">Sistem Monitoring Standalone · JODI SETIAWAN — PLN ULP Pelabuhan Ratu</div>
+  </section>
+
+  <!-- KONSOL CONTROL ROOM UTAMA (DARK HERO + LIGHT TABLE) -->
+  <div id="appView" class="app-shell hidden">
+
+    <!-- TOPBAR DARK CONTROL ROOM -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="tb-brand">
+          <div class="brand-mark sm" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </div>
+          <div>
+            <div class="tb-title">Monitoring Ganti Meter</div>
+            <div class="tb-sub">PLN ULP Pelabuhan Ratu · Unit 53631</div>
+          </div>
+        </div>
+
+        <nav class="tb-nav" aria-label="Navigasi Utama">
+          <button type="button" class="nav-tab active" data-tab="ringkasan">Team &amp; Petugas</button>
+          <button type="button" class="nav-tab" data-tab="matriks">Matriks 5 Kategori</button>
+          <button type="button" class="nav-tab" data-tab="tren">Tren Harian</button>
+          <button type="button" id="tabBtnAdmin" class="nav-tab" data-tab="admin">Panel Admin</button>
+        </nav>
+
+        <div class="tb-right">
+          <div class="sync-pill" id="syncPill" title="Waktu sinkronisasi terakhir">
+            <span class="sync-dot" id="syncDot"></span>
+            <span id="lastUpdated">Memuat...</span>
+          </div>
+          <button type="button" id="btnAutoRefresh" class="btn-top" title="Auto-refresh tiap 5 menit">Auto 5m: Off</button>
+          <button type="button" id="btnBriefingMode" class="btn-top btn-top-accent" title="Tampilan layar briefing / TV">Mode Briefing</button>
+          <button type="button" id="btnOpenSheet" class="btn-top hide-briefing">Sheet</button>
+          <div class="user-chip hide-briefing">
+            <span class="user-name" id="sbUserName">Admin Yanbung</span>
+            <span class="user-role" id="sbUserRole">ADMIN</span>
+          </div>
+          <button type="button" id="btnLogout" class="btn-top btn-top-danger hide-briefing">Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- DARK HERO BENTO SECTION -->
+    <section class="hero-band">
+      <div class="hero-inner">
+        <!-- BENTO 1: DONUT CAPAIAN 100% PK -->
+        <div class="bento-card bento-accent-cyan bento-donut-card">
+          <div class="bento-head">
+            <div>
+              <div class="bento-eyebrow">Capaian 100% PK Turun</div>
+              <div class="bento-period" id="heroPeriodLabel">Semua Periode</div>
+            </div>
+            <span id="heroDeltaBadge" class="delta-pill">+0 PK hari ini</span>
+          </div>
+          <div class="donut-layout">
+            <div class="donut-wrap">
+              <svg class="donut-svg" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="donut-track" cx="60" cy="60" r="48" />
+                <circle class="donut-fill" id="heroDonutArc" cx="60" cy="60" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59" />
+              </svg>
+              <div class="donut-center">
+                <div class="donut-pct" id="heroDonutPct">0,0%</div>
+                <div class="donut-lbl">Tuntas</div>
+              </div>
+            </div>
+            <div class="donut-stats">
+              <div class="dstat">
+                <span class="dstat-lbl">PK Turun</span>
+                <strong class="dstat-val" id="kpiTotal">0</strong>
+              </div>
+              <div class="dstat">
+                <span class="dstat-lbl">Selesai</span>
+                <strong class="dstat-val c-cyan" id="kpiRealisasi">0</strong>
+              </div>
+              <div class="dstat">
+                <span class="dstat-lbl">Harian</span>
+                <strong class="dstat-val c-emerald" id="kpiHarian">0</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BENTO 2: 5 KATEGORI INTERAKTIF (CROSS-FILTER) -->
+        <div class="bento-card bento-accent-blue bento-cats-card">
+          <div class="bento-head">
+            <div>
+              <div class="bento-eyebrow">Realisasi 5 Kategori (Klik untuk Filter)</div>
+              <div class="bento-period">3PHASA menggabungkan AMR 3PH, 3PH STL &amp; 3PH SL</div>
+            </div>
+            <button type="button" id="btnResetCatFilter" class="reset-cat-pill hidden">Reset Filter &times;</button>
+          </div>
+          <div id="heroCatBars" class="hero-cat-list"></div>
+        </div>
+
+        <!-- BENTO 3: FOKUS SLA & STATUS OPERASIONAL -->
+        <div class="bento-card bento-accent-amber bento-sla-card">
+          <div class="bento-head">
+            <div>
+              <div class="bento-eyebrow">Fokus SLA &amp; Sisa PK</div>
+              <div class="bento-period">EX DG &gt;1 hr · Kategori lain &gt;3 hr</div>
+            </div>
+            <span id="staleDataBadge" class="stale-pill hidden">Belum ada update hari ini</span>
+          </div>
+          <div class="sla-grid">
+            <div class="sla-metric">
+              <span class="sla-lbl">Sisa PK Aktif</span>
+              <strong class="sla-val c-amber" id="kpiSisa">0</strong>
+              <span class="sla-sub" id="kpiSisaSub">0% dari total PK</span>
+            </div>
+            <div class="sla-metric sla-metric-err">
+              <span class="sla-lbl">Lewat SLA</span>
+              <strong class="sla-val c-red" id="kpiOverSla">0</strong>
+              <span class="sla-sub" id="kpiOverSlaSub">0 petugas terdampak</span>
+            </div>
+          </div>
+          <div class="sla-actions">
+            <button type="button" id="btnHeroFilterSla" class="btn-sla-cta">Tampilkan Hanya Lewat SLA</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIGHT OPERATIONAL WORKSPACE -->
+    <main class="workspace">
+      <!-- TOOLBAR KONTROL & PENCARIAN CEPAT -->
+      <section class="control-bar hide-briefing">
+        <div class="control-left">
+          <select id="filterBulan" class="ctrl" aria-label="Filter Periode"></select>
+          <select id="filterTeam" class="ctrl ctrl-team" aria-label="Filter Team"></select>
+          <div class="quick-search-wrap">
+            <input id="quickSearchInput" type="text" class="ctrl ctrl-search" placeholder="Cari cepat IDPEL, nama pelanggan, no. agenda..." autocomplete="off" />
+            <button type="button" id="quickSearchClear" class="qs-clear hidden" aria-label="Hapus pencarian">&times;</button>
+            <div id="quickSearchPanel" class="qs-panel hidden"></div>
+          </div>
+          <button type="button" id="btnToggleSla" class="btn-pill-sla">Lewat SLA</button>
+          <button type="button" id="btnToggleCode" class="btn">Mode: Nama</button>
+        </div>
+
+        <div class="control-right">
+          <button type="button" id="btnRefresh" class="btn">Refresh</button>
+          <button type="button" id="btnCopyWa" class="btn btn-navy">Salin Teks WA</button>
+          <div class="dropdown-wrap">
+            <button type="button" id="btnPngMenu" class="btn btn-cyan-outline">Export PNG <span id="pngActiveTag" class="png-tag hidden"></span> &#9662;</button>
+            <div id="pngMenu" class="dropdown-menu hidden">
+              <div class="dd-label">Rekap Gabungan</div>
+              <button type="button" class="dd-item" data-png="ALL">Semua Kategori (Matriks)</button>
+              <div class="dd-sep"></div>
+              <div class="dd-label">Detail Petugas per Kategori</div>
+              <button type="button" class="dd-item" data-png="EX DG">Kategori: EX DG</button>
+              <button type="button" class="dd-item" data-png="LBKB">Kategori: LBKB</button>
+              <button type="button" class="dd-item" data-png="PASKA 1PH">Kategori: PASKA 1PH</button>
+              <button type="button" class="dd-item" data-png="LPB 1PH">Kategori: LPB 1PH</button>
+              <button type="button" class="dd-item" data-png="3PHASA">Kategori: 3PHASA</button>
+            </div>
+          </div>
+          <button type="button" id="btnExportCsv" class="btn">CSV</button>
+        </div>
+      </section>
+
+      <!-- PERINGATAN PK BELUM DI-ASSIGN -->
+      <div id="unassignedAlert" class="notice-line hidden">
+        <span id="unassignedText"></span>
+        <button type="button" id="btnViewUnassigned" class="btn btn-sm">Lihat Daftar</button>
+      </div>
+
+      <!-- TAB 1: TEAM & PETUGAS -->
+      <section id="pane-ringkasan" class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Rekap Penyelesaian per Team &amp; Petugas</h3>
+            <p id="teamTableSub">Target 100% PK Turun · Klik baris Team untuk rincian anggota · Klik nama petugas untuk laci detail sisa PK</p>
+          </div>
+          <div id="catTabs" class="cat-pills"></div>
+        </div>
+        <div class="table-wrap table-scroll-sticky">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:120px">Team</th>
+                <th>Anggota Petugas</th>
+                <th class="num">PK Turun</th>
+                <th class="num">Harian</th>
+                <th class="num">Selesai</th>
+                <th class="num">Sisa</th>
+                <th style="width:185px">Penyelesaian</th>
+                <th class="num">Terlama</th>
+              </tr>
+            </thead>
+            <tbody id="teamTableBody"></tbody>
+            <tfoot id="teamTableFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: MATRIKS 5 KATEGORI -->
+      <section id="pane-matriks" class="panel hidden">
+        <div class="panel-head">
+          <div>
+            <h3>Matriks 5 Kategori Pekerjaan</h3>
+            <p>EX DG · LBKB · PASKA 1PH · LPB 1PH · 3PHASA (gabungan AMR 3PH, 3PH STL, 3PH SL)</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kategori</th>
+                <th class="num">PK Turun</th>
+                <th class="num">Selesai</th>
+                <th class="num">Kendala</th>
+                <th class="num">Sisa</th>
+                <th style="width:190px">Penyelesaian</th>
+                <th class="num">Terlama</th>
+              </tr>
+            </thead>
+            <tbody id="matrixTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: TREN HARIAN & MINGGUAN -->
+      <section id="pane-tren" class="hidden">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Realisasi Harian (14 Hari Terakhir)</h3>
+              <p>Jumlah kWh meter selesai dipasang per tanggal</p>
+            </div>
+          </div>
+          <div id="dailyBarChart" class="bar-chart"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Penyelesaian Mingguan Berdasarkan PK Turun</h3>
+              <p>Format: Selesai / PK Turun per minggu cetak SPK (Minggu 1–4)</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:110px">Team</th>
+                  <th>Anggota Petugas</th>
+                  <th class="num">Minggu 1</th>
+                  <th class="num">Minggu 2</th>
+                  <th class="num">Minggu 3</th>
+                  <th class="num">Minggu 4</th>
+                  <th class="num">Total %</th>
+                </tr>
+              </thead>
+              <tbody id="lm3TableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PANEL ADMIN -->
+      <section id="pane-admin" class="hidden">
+        <div class="admin-kpi-grid">
+          <div class="admin-kpi kpi-safe">
+            <div class="ak-lbl">Sisa Zona Aman (0–1 Hr)</div>
+            <div class="ak-val" id="admAman">0</div>
+            <div class="ak-sub">Dalam batas SLA normal</div>
+          </div>
+          <div class="admin-kpi kpi-warn">
+            <div class="ak-lbl">Sisa Zona Waspada (2–3 Hr)</div>
+            <div class="ak-val" id="admWaspada">0</div>
+            <div class="ak-sub">Perlu pengingat briefing pagi</div>
+          </div>
+          <div class="admin-kpi kpi-crit">
+            <div class="ak-lbl">Sisa Zona Kritis (Lewat SLA)</div>
+            <div class="ak-val" id="admKritis">0</div>
+            <div class="ak-sub">EX DG &gt;1 hr · Lainnya &gt;3 hr</div>
+          </div>
+        </div>
+
+        <!-- PEMERATAAN BEBAN REGU (WORKLOAD BALANCE) -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Pemerataan Beban Regu (TEAM 1 – TEAM 10)</h3>
+              <p id="workloadAvgLabel">Perbandingan sisa PK aktif per regu terhadap rata-rata ULP untuk pembagian SPK besok</p>
+            </div>
+          </div>
+          <div id="teamWorkloadGrid" class="workload-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Daftar Aging PK (Sisa Lewat Batas Hari)</h3>
+              <p id="agingCountLabel">Sisa PK melampaui batas hari</p>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-sm" data-aging="1">&gt; 1 Hari</button>
+              <button type="button" class="btn btn-sm btn-active" data-aging="3">&gt; 3 Hari</button>
+              <button type="button" class="btn btn-sm" data-aging="7">&gt; 7 Hari</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>IDPEL</th>
+                  <th>Pelanggan &amp; Lokasi</th>
+                  <th>Kategori</th>
+                  <th>Petugas / Team</th>
+                  <th class="num">Umur</th>
+                  <th>Kendala</th>
+                </tr>
+              </thead>
+              <tbody id="agingTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Evaluasi Kemampuan &amp; Beban Petugas</h3>
+              <p>Rasio tuntas PK, kapasitas harian (PK/hari), rata-rata lead time, dan indikasi Overload</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Petugas</th>
+                  <th>Team</th>
+                  <th class="num">Selesai / PK</th>
+                  <th class="num">Kapasitas</th>
+                  <th class="num">Lead Time</th>
+                  <th class="num">Sisa</th>
+                  <th>Kuat di Kategori</th>
+                  <th>Status Beban</th>
+                </tr>
+              </thead>
+              <tbody id="perfTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Rekap Kendala Lapangan</h3>
+                <p>Berdasarkan kolom KENDALA/VERIF pada sisa PK</p>
+              </div>
+            </div>
+            <div id="kendalaBars" class="hbar-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Ringkasan Briefing Pagi</h3>
+                <p>Top 3 Performa &amp; Deteksi Stagnan (&ge; 2 hari)</p>
+              </div>
+            </div>
+            <div class="briefing-box">
+              <div class="briefing-subhead">Top 3 Petugas</div>
+              <div id="topPerformerList" class="briefing-list"></div>
+              <div class="briefing-subhead" style="margin-top:14px">Perlu Atensi (Stagnan &ge; 2 Hari)</div>
+              <div id="stagnanList" class="briefing-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer-credit">
+        <span>Monitoring Ganti Meter Standalone · PLN ULP Pelabuhan Ratu (Unit 53631)</span>
+        <span>JODI SETIAWAN</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- SLIDE-OVER DRAWER DETAIL PETUGAS / SISA PK -->
+  <div id="detailDrawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <div class="drawer-eyebrow" id="drawerEyebrow">Detail Sisa PK</div>
+          <h3 id="drawerTitle">Petugas</h3>
+        </div>
+        <button type="button" id="drawerCloseBtn" class="drawer-close" aria-label="Tutup">&times;</button>
+      </div>
+      <div id="drawerKpiStrip" class="drawer-kpi-strip"></div>
+      <div class="drawer-search-bar">
+        <input id="drawerSearch" type="text" class="ctrl" style="width:100%" placeholder="Filter IDPEL, nama pelanggan, gardu, alamat, atau kendala..." />
+      </div>
+      <div class="drawer-body">
+        <div class="table-wrap">
+          <table class="drawer-table">
+            <thead>
+              <tr>
+                <th>IDPEL &amp; Pelanggan</th>
+                <th>Kategori</th>
+                <th class="num">Umur</th>
+                <th>Kendala / Verif</th>
+              </tr>
+            </thead>
+            <tbody id="drawerTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/demo-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
