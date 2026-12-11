@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Monitoring Ganti Meter — PLN ULP Pelabuhan Ratu</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -17,7 +17,7 @@
     <div id="printTimestamp" style="text-align:right;font-size:11px"></div>
   </div>
 
-  <!-- TAB LOGIN (PLN Control Room Portal — 3 Role) -->
+  <!-- TAB LOGIN SEDERHANA (AUTO-DETEKSI ROLE DARI AKUN_LOGIN) -->
   <section id="loginView" class="login-shell">
     <div class="login-backdrop-grid" aria-hidden="true"></div>
     <div class="login-card">
@@ -33,11 +33,7 @@
         </div>
       </div>
 
-      <div class="role-tabs role-tabs-3" role="tablist">
-        <button type="button" class="role-tab active" data-role="VIEWER">Viewer / SPV</button>
-        <button type="button" class="role-tab" data-role="ADMIN">Admin Yanbung</button>
-        <button type="button" class="role-tab" data-role="PETUGAS">Petugas</button>
-      </div>
+      <p class="login-hint">Masuk dengan Username atau Kode Petugas — hak akses otomatis menyesuaikan akun Anda.</p>
 
       <div id="loginError" class="login-error hidden"></div>
 
@@ -45,32 +41,32 @@
         <div class="field">
           <label for="loginUser">Username / Kode Petugas</label>
           <div class="input-wrap">
-            <input id="loginUser" type="text" placeholder="viewer, admin, atau kode mis. t3-01" required />
+            <input id="loginUser" type="text" placeholder="Contoh: admin, viewer, atau t3-01" required />
           </div>
         </div>
         <div class="field">
           <label for="loginPin">PIN Akses</label>
           <div class="input-wrap">
-            <input id="loginPin" type="password" placeholder="Masukkan PIN" required />
+            <input id="loginPin" type="password" inputmode="numeric" placeholder="Masukkan PIN" required />
             <button type="button" id="togglePinBtn" class="pin-toggle">Lihat</button>
           </div>
         </div>
-        <button type="submit" id="btnLoginSubmit" class="btn btn-cyan btn-full">Masuk ke Control Room</button>
+        <button type="submit" id="btnLoginSubmit" class="btn btn-cyan btn-full">Masuk</button>
       </form>
 
       <div id="demoNotice" class="demo-box hidden">
-        <p>Mode pratinjau offline aktif (URL Apps Script belum diisi di <code>js/config.js</code>):</p>
+        <p>Pratinjau offline aktif (URL Apps Script belum diisi di <code>js/config.js</code>):</p>
         <div class="demo-btns demo-btns-3">
-          <button type="button" id="btnDemoAdmin" class="btn btn-cyan">Demo Admin</button>
-          <button type="button" id="btnDemoViewer" class="btn btn-ghost-dark">Demo Viewer</button>
-          <button type="button" id="btnDemoPetugas" class="btn btn-ghost-dark">Demo Petugas</button>
+          <button type="button" id="btnDemoAdmin" class="btn btn-cyan">Admin</button>
+          <button type="button" id="btnDemoViewer" class="btn btn-ghost-dark">Viewer</button>
+          <button type="button" id="btnDemoPetugas" class="btn btn-ghost-dark">Petugas</button>
         </div>
       </div>
     </div>
     <div class="login-foot">Sistem Monitoring Standalone · JODI SETIAWAN — PLN ULP Pelabuhan Ratu</div>
   </section>
 
-  <!-- KONSOL CONTROL ROOM UTAMA (DARK HERO + LIGHT TABLE) -->
+  <!-- KONSOL CONTROL ROOM UTAMA (DARK HERO + LIGHT TABLE + MOBILE PETUGAS) -->
   <div id="appView" class="app-shell hidden">
 
     <!-- TOPBAR DARK CONTROL ROOM -->
@@ -89,12 +85,12 @@
         </div>
 
         <nav class="tb-nav" aria-label="Navigasi Utama">
+          <button type="button" id="tabBtnPetugas" class="nav-tab hidden" data-tab="petugas">Tugas Saya &amp; Ambil PK</button>
           <button type="button" id="tabBtnRingkasan" class="nav-tab active" data-tab="ringkasan">Team &amp; Petugas</button>
           <button type="button" id="tabBtnMatriks" class="nav-tab" data-tab="matriks">Matriks 5 Kategori</button>
           <button type="button" id="tabBtnTren" class="nav-tab" data-tab="tren">Tren Harian</button>
           <button type="button" id="tabBtnAssign" class="nav-tab hidden" data-tab="assign">Pembagian PK <span id="assignBadgeCount" class="nav-badge hidden">0</span></button>
           <button type="button" id="tabBtnAdmin" class="nav-tab hidden" data-tab="admin">Panel Admin</button>
-          <button type="button" id="tabBtnPetugas" class="nav-tab hidden" data-tab="petugas">Tugas Saya &amp; Ambil PK</button>
         </nav>
 
         <div class="tb-right">
@@ -102,10 +98,10 @@
             <span class="sync-dot" id="syncDot"></span>
             <span id="lastUpdated">Memuat...</span>
           </div>
-          <button type="button" id="btnAutoRefresh" class="btn-top" title="Auto-refresh tiap 5 menit">Auto 5m: Off</button>
-          <button type="button" id="btnBriefingMode" class="btn-top btn-top-accent" title="Tampilan layar briefing / TV">Mode Briefing</button>
-          <button type="button" id="btnPrintPdf" class="btn-top hide-briefing" title="Cetak / Simpan PDF hemat tinta">Cetak / PDF</button>
-          <button type="button" id="btnOpenSheet" class="btn-top hide-briefing">Sheet</button>
+          <button type="button" id="btnAutoRefresh" class="btn-top hide-petugas-mobile" title="Auto-refresh tiap 5 menit">Auto 5m: Off</button>
+          <button type="button" id="btnBriefingMode" class="btn-top btn-top-accent hide-petugas-mobile" title="Tampilan layar briefing / TV">Mode Briefing</button>
+          <button type="button" id="btnPrintPdf" class="btn-top hide-briefing hide-petugas-mobile" title="Cetak / Simpan PDF hemat tinta">Cetak / PDF</button>
+          <button type="button" id="btnOpenSheet" class="btn-top hide-briefing hide-petugas-mobile">Sheet</button>
           <div class="user-chip hide-briefing">
             <span class="user-name" id="sbUserName">Admin Yanbung</span>
             <span class="user-role" id="sbUserRole">ADMIN</span>
@@ -116,7 +112,7 @@
     </header>
 
     <!-- DARK HERO BENTO SECTION -->
-    <section class="hero-band">
+    <section id="heroBand" class="hero-band">
       <div class="hero-inner">
         <!-- BENTO 1: DONUT CAPAIAN 100% PK + RUN-RATE + MOM -->
         <div class="bento-card bento-accent-cyan bento-donut-card">
@@ -204,7 +200,7 @@
     <!-- LIGHT OPERATIONAL WORKSPACE -->
     <main class="workspace">
       <!-- TOOLBAR KONTROL & PENCARIAN CEPAT -->
-      <section class="control-bar hide-briefing no-print">
+      <section id="controlBar" class="control-bar hide-briefing no-print">
         <div class="control-left">
           <select id="filterBulan" class="ctrl" aria-label="Filter Periode"></select>
           <select id="filterTeam" class="ctrl ctrl-team" aria-label="Filter Team"></select>
@@ -397,7 +393,6 @@
 
       <!-- TAB 5: PANEL ADMIN -->
       <section id="pane-admin" class="hidden">
-        <!-- Deteksi Duplikat IDPEL -->
         <div id="dupAlertBox" class="notice-line notice-err hidden">
           <span id="dupAlertText"></span>
           <button type="button" id="btnViewDuplicates" class="btn btn-sm">Lihat Duplikat</button>
@@ -421,7 +416,6 @@
           </div>
         </div>
 
-        <!-- PEMERATAAN BEBAN REGU (WORKLOAD BALANCE) -->
         <div class="panel">
           <div class="panel-head">
             <div>
@@ -433,7 +427,6 @@
         </div>
 
         <div class="two-col">
-          <!-- TOP GARDU SISA PK TERBANYAK -->
           <div class="panel">
             <div class="panel-head">
               <div>
@@ -444,7 +437,6 @@
             <div id="garduBars" class="hbar-list"></div>
           </div>
 
-          <!-- REKAP KENDALA LAPANGAN -->
           <div class="panel">
             <div class="panel-head">
               <div>
@@ -531,63 +523,82 @@
         </div>
       </section>
 
-      <!-- TAB 6: MODE PETUGAS LAPANGAN (OPSI B — PK SAYA & AMBIL PK KOSONG) -->
-      <section id="pane-petugas" class="hidden">
-        <div class="panel">
-          <div class="panel-head">
+      <!-- TAB 6: PORTAL PETUGAS LAPANGAN MOBILE-FIRST (OPSI B — CARD UI) -->
+      <section id="pane-petugas" class="petugas-shell hidden">
+        <!-- Kartu Ringkasan Pribadi Petugas -->
+        <div class="pet-hero-card">
+          <div class="pet-hero-top">
             <div>
-              <h3 id="petugasPortalTitle">Portal Petugas Lapangan</h3>
-              <p id="petugasPortalSub">Kelola PK yang sedang Anda pegang atau ambil PK baru yang belum di-assign</p>
+              <div class="pet-hero-eyebrow" id="petHeroTeam">TEAM</div>
+              <h2 class="pet-hero-name" id="petugasPortalTitle">Portal Petugas</h2>
             </div>
-            <div class="cat-pills">
-              <button type="button" id="btnSubMyPk" class="cat-pill active">PK Saya (<span id="myPkCount">0</span>)</button>
-              <button type="button" id="btnSubClaimPk" class="cat-pill">Ambil PK Kosong (<span id="claimPkCount">0</span>)</button>
+            <button type="button" id="btnPetRefresh" class="btn-top btn-top-accent">Segarkan</button>
+          </div>
+
+          <div class="pet-progress-wrap">
+            <div class="pet-prog-head">
+              <span id="petProgLabel">Capaian PK Saya</span>
+              <strong id="petProgPct">0,0%</strong>
+            </div>
+            <div class="pet-prog-track">
+              <div class="pet-prog-fill" id="petProgFill" style="width:0%"></div>
             </div>
           </div>
 
-          <!-- Sub-pane: PK Saya -->
-          <div id="subPaneMyPk">
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>IDPEL &amp; Pelanggan</th>
-                    <th>Gardu &amp; Alamat</th>
-                    <th>Kategori</th>
-                    <th class="num">Umur</th>
-                    <th>Status / Kendala</th>
-                    <th style="width:190px">Aksi Cepat</th>
-                  </tr>
-                </thead>
-                <tbody id="myPkTableBody"></tbody>
-              </table>
+          <div class="pet-stat-row">
+            <div class="pet-stat">
+              <span class="ps-lbl">Sisa Aktif</span>
+              <strong class="ps-val c-amber" id="petStatSisa">0</strong>
+            </div>
+            <div class="pet-stat">
+              <span class="ps-lbl">Lewat SLA</span>
+              <strong class="ps-val c-red" id="petStatSla">0</strong>
+            </div>
+            <div class="pet-stat">
+              <span class="ps-lbl">Pasang Hr Ini</span>
+              <strong class="ps-val c-emerald" id="petStatToday">0</strong>
+            </div>
+            <div class="pet-stat">
+              <span class="ps-lbl">Selesai</span>
+              <strong class="ps-val c-cyan" id="petStatDone">0</strong>
             </div>
           </div>
+        </div>
 
-          <!-- Sub-pane: Ambil PK Kosong -->
-          <div id="subPaneClaimPk" class="hidden">
-            <div class="assign-action-strip">
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-                <select id="claimFilterGardu" class="ctrl" style="height:32px;max-width:170px"></select>
-                <input id="claimSearchInput" type="text" class="ctrl" style="height:32px;width:200px" placeholder="Cari IDPEL / alamat / gardu..." />
-              </div>
-              <div style="font-size:12px;color:#475569">Klik <strong>Ambil PK</strong> untuk mengunci PK ke nama Anda di Google Sheets.</div>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>IDPEL &amp; Pelanggan</th>
-                    <th>Gardu &amp; Alamat</th>
-                    <th>Kategori</th>
-                    <th>Tgl Cetak</th>
-                    <th style="width:130px">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody id="claimPkTableBody"></tbody>
-              </table>
+        <!-- Switcher Sub-Tab Besar & Ramah Jempol -->
+        <div class="pet-segmented">
+          <button type="button" id="btnSubMyPk" class="pet-seg-btn active">
+            PK Saya <span class="pet-seg-badge" id="myPkCount">0</span>
+          </button>
+          <button type="button" id="btnSubClaimPk" class="pet-seg-btn">
+            Ambil PK Kosong <span class="pet-seg-badge badge-amber" id="claimPkCount">0</span>
+          </button>
+        </div>
+
+        <!-- Sub-Pane 1: Daftar Kartu PK Saya -->
+        <div id="subPaneMyPk">
+          <div class="pet-filter-bar">
+            <input id="myPkSearchInput" type="text" class="ctrl pet-search" placeholder="Cari IDPEL, nama, gardu, atau alamat..." />
+            <div class="pet-chip-row">
+              <button type="button" class="pet-chip active" data-myfilter="OPEN">Sisa Aktif</button>
+              <button type="button" class="pet-chip" data-myfilter="SLA">Lewat SLA</button>
+              <button type="button" class="pet-chip" data-myfilter="DONE">Sudah Pasang</button>
+              <button type="button" class="pet-chip" data-myfilter="ALL">Semua</button>
             </div>
           </div>
+          <div id="myPkCardList" class="pk-card-grid"></div>
+        </div>
+
+        <!-- Sub-Pane 2: Daftar Kartu Ambil PK Kosong -->
+        <div id="subPaneClaimPk" class="hidden">
+          <div class="pet-filter-bar">
+            <div class="pet-claim-controls">
+              <select id="claimFilterGardu" class="ctrl"></select>
+              <input id="claimSearchInput" type="text" class="ctrl" placeholder="Cari IDPEL, nama, alamat..." />
+            </div>
+            <div class="pet-claim-hint">Tap <strong>Ambil PK Ini</strong> untuk mengunci pekerjaan ke nama Anda di Google Sheets.</div>
+          </div>
+          <div id="claimPkCardList" class="pk-card-grid"></div>
         </div>
       </section>
 
@@ -596,6 +607,26 @@
         <span>JODI SETIAWAN</span>
       </footer>
     </main>
+
+    <!-- BOTTOM NAVIGATION BAR KHUSUS HP (ROLE PETUGAS) -->
+    <nav id="mobilePetNav" class="mobile-bottom-nav hidden no-print" aria-label="Navigasi HP Petugas">
+      <button type="button" class="mnav-btn active" data-mnav="MY">
+        <span class="mnav-ico">&#9776;</span>
+        <span class="mnav-lbl">PK Saya</span>
+      </button>
+      <button type="button" class="mnav-btn" data-mnav="CLAIM">
+        <span class="mnav-ico">&#43;</span>
+        <span class="mnav-lbl">Ambil PK</span>
+      </button>
+      <button type="button" class="mnav-btn" data-mnav="ULP">
+        <span class="mnav-ico">&#9733;</span>
+        <span class="mnav-lbl">Rekap ULP</span>
+      </button>
+      <button type="button" class="mnav-btn mnav-danger" data-mnav="LOGOUT">
+        <span class="mnav-ico">&#8618;</span>
+        <span class="mnav-lbl">Keluar</span>
+      </button>
+    </nav>
   </div>
 
   <!-- SLIDE-OVER DRAWER DETAIL PETUGAS / SISA PK + UPDATE STATUS -->
@@ -628,6 +659,36 @@
             </thead>
             <tbody id="drawerTableBody"></tbody>
           </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL / BOTTOM SHEET CATAT KENDALA (RAMAH HP & DESKTOP) -->
+  <div id="kendalaModal" class="sheet-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="kendalaModalTitle">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-eyebrow">Catat Kendala / Verifikasi</div>
+          <h3 id="kendalaModalTitle">IDPEL</h3>
+        </div>
+        <button type="button" id="kendalaCloseBtn" class="drawer-close" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="sheet-body">
+        <div class="preset-label">Pilih Cepat Alasan Kendala:</div>
+        <div class="preset-chips">
+          <button type="button" class="preset-chip" data-preset="RUMAH KOSONG">Rumah Kosong</button>
+          <button type="button" class="preset-chip" data-preset="PELANGGAN MENOLAK">Pelanggan Menolak</button>
+          <button type="button" class="preset-chip" data-preset="INSTALASI / SEGEL">Instalasi / Segel</button>
+          <button type="button" class="preset-chip" data-preset="ALAMAT TIDAK DITEMUKAN">Alamat Tidak Ketemu</button>
+          <button type="button" class="preset-chip" data-preset="CUACA / AKSES SULIT">Cuaca / Akses Sulit</button>
+          <button type="button" class="preset-chip" data-preset="MATERIAL BELUM TERSEDIA">Material Kosong</button>
+        </div>
+        <div class="preset-label" style="margin-top:12px">Atau Tulis Keterangan Khusus:</div>
+        <textarea id="kendalaInputText" class="ctrl kendala-textarea" rows="3" placeholder="Ketik catatan kendala lapangan..."></textarea>
+        <div class="sheet-actions">
+          <button type="button" id="btnKendalaClear" class="btn">Hapus Kendala</button>
+          <button type="button" id="btnKendalaSave" class="btn btn-navy" style="flex:1">Simpan ke Google Sheets</button>
         </div>
       </div>
     </div>

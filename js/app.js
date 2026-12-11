@@ -22,6 +22,9 @@
     drawerKpi: null,
     assignSelected: {},
     petugasSubTab: 'MY',
+    myPkFilter: 'OPEN',
+    kendalaTargetRow: null,
+    kendalaOnDone: null,
     briefingMode: false,
     autoRefreshOn: false,
     autoRefreshTimer: null
@@ -110,22 +113,8 @@
     return false;
   }
 
-  // ---- AUTH & LOGIN (3 ROLE: VIEWER, ADMIN, PETUGAS) ----
+  // ---- AUTH & LOGIN SEDERHANA (AUTO-DETEKSI ROLE DARI AKUN_LOGIN) ----
   function initLoginUI() {
-    var roleTabs = document.querySelectorAll('.role-tab');
-    var selectedRole = 'VIEWER';
-
-    roleTabs.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        roleTabs.forEach(function (b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        selectedRole = btn.getAttribute('data-role');
-        if (selectedRole === 'ADMIN') $('loginUser').placeholder = 'admin';
-        else if (selectedRole === 'PETUGAS') $('loginUser').placeholder = 'kode petugas mis. t3-01';
-        else $('loginUser').placeholder = 'viewer';
-      });
-    });
-
     $('togglePinBtn').addEventListener('click', function () {
       var inp = $('loginPin');
       var isPw = inp.type === 'password';
@@ -142,7 +131,7 @@
 
     $('loginForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      handleLogin(selectedRole);
+      handleLogin();
     });
   }
 
@@ -178,7 +167,7 @@
     loadDataAndEnter(false);
   }
 
-  function handleLogin(selectedRole) {
+  function handleLogin() {
     var username = $('loginUser').value.trim();
     var pin = $('loginPin').value.trim();
     $('loginError').classList.add('hidden');
@@ -194,15 +183,9 @@
         showLoginError('Mode offline: PIN default adalah 123456.');
         return;
       }
-      if (uLow === 'admin') {
-        if (selectedRole !== 'ADMIN' && selectedRole !== 'VIEWER') { showLoginError('Pilih tab Admin Yanbung.'); return; }
-        enterDemoMode('ADMIN');
-      } else if (uLow === 'viewer') {
-        if (selectedRole === 'ADMIN') { showLoginError('Akun ini tidak memiliki hak akses Admin.'); return; }
-        enterDemoMode('VIEWER');
-      } else {
-        enterDemoMode('PETUGAS');
-      }
+      if (uLow === 'admin') enterDemoMode('ADMIN');
+      else if (uLow === 'viewer') enterDemoMode('VIEWER');
+      else enterDemoMode('PETUGAS');
       return;
     }
 
@@ -213,12 +196,12 @@
     fetch(CFG.GAS_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'login', username: username, pin: pin, role: selectedRole })
+      body: JSON.stringify({ action: 'login', username: username, pin: pin })
     })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         btn.disabled = false;
-        btn.textContent = 'Masuk ke Control Room';
+        btn.textContent = 'Masuk';
         if (!res.ok) { showLoginError(res.error || 'Login gagal.'); return; }
         state.user = res.user;
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(state.user));
@@ -226,7 +209,7 @@
       })
       .catch(function (err) {
         btn.disabled = false;
-        btn.textContent = 'Masuk ke Control Room';
+        btn.textContent = 'Masuk';
         showLoginError('Gagal terhubung ke Apps Script: ' + err.message);
       });
   }
@@ -277,6 +260,9 @@
     var isAdmin = state.user.role === 'ADMIN';
     var isPetugas = state.user.role === 'PETUGAS';
 
+    document.body.classList.toggle('role-petugas', isPetugas);
+    if ($('mobilePetNav')) $('mobilePetNav').classList.toggle('hidden', !isPetugas);
+
     $('tabBtnAdmin').classList.toggle('hidden', !isAdmin);
     $('tabBtnAssign').classList.toggle('hidden', !isAdmin);
     $('btnGoAssign').classList.toggle('hidden', !isAdmin);
@@ -304,6 +290,7 @@
       state.autoRefreshOn = false;
     }
     sessionStorage.removeItem(SESSION_KEY);
+    document.body.classList.remove('role-petugas');
     state.user = null;
     state._petInit = false;
     $('appView').classList.add('hidden');
@@ -685,6 +672,20 @@
     ['ringkasan', 'matriks', 'tren', 'assign', 'admin', 'petugas'].forEach(function (t) {
       var pane = $('pane-' + t);
       if (pane) pane.classList.toggle('hidden', state.activeTab !== t);
+    });
+
+    // Di tab Portal Petugas, sembunyikan Hero ULP & Control Bar berat agar tampilan HP bersih & fokus
+    var onPetugasTab = state.activeTab === 'petugas';
+    if ($('heroBand')) $('heroBand').classList.toggle('hidden', onPetugasTab);
+    if ($('controlBar')) $('controlBar').classList.toggle('hidden', onPetugasTab);
+
+    // Sinkronkan highlight Bottom Navigation HP
+    document.querySelectorAll('[data-mnav]').forEach(function (btn) {
+      var k = btn.getAttribute('data-mnav');
+      var active = (k === 'MY' && onPetugasTab && state.petugasSubTab === 'MY') ||
+                   (k === 'CLAIM' && onPetugasTab && state.petugasSubTab === 'CLAIM') ||
+                   (k === 'ULP' && !onPetugasTab);
+      btn.classList.toggle('active', active);
     });
   }
 
@@ -1256,13 +1257,17 @@
     });
   }
 
-  // ---- TAB 6: PORTAL PETUGAS LAPANGAN (OPSI B — PK SAYA & AMBIL PK KOSONG) ----
+  // ---- TAB 6: PORTAL PETUGAS LAPANGAN MOBILE-FIRST (OPSI B — CARD UI) ----
   function renderPetugasPortal() {
     var all = (state.data && state.data.rows) ? state.data.rows : [];
+    var today = todayIso();
     var myKode = String(state.user.kodePetugas || '').toUpperCase();
     var myLabel = state.user.petugasLabel || state.user.nama || myKode;
+    var myTeam = state.user.team || 'PETUGAS LAPANGAN';
 
-    $('petugasPortalTitle').textContent = 'Portal Petugas — ' + myLabel;
+    $('petHeroTeam').textContent = myTeam + (myKode ? (' · ' + myKode) : '');
+    $('petugasPortalTitle').textContent = state.user.nama || myLabel;
+
     var myRows = all.filter(function (r) { return String(r.kode || '').toUpperCase() === myKode; })
       .sort(function (a, b) {
         if (a.status === 'SELESAI' && b.status !== 'SELESAI') return 1;
@@ -1271,7 +1276,22 @@
       });
     var emptyRows = all.filter(function (r) { return r.team === 'UNASSIGNED' && r.status !== 'SELESAI'; });
 
-    $('myPkCount').textContent = myRows.filter(function (r) { return r.status !== 'SELESAI'; }).length;
+    var myTotal = myRows.length;
+    var myDone = myRows.filter(function (r) { return r.status === 'SELESAI'; }).length;
+    var mySisa = myTotal - myDone;
+    var mySla = myRows.filter(isRowOverSla).length;
+    var myToday = myRows.filter(function (r) { return r.status === 'SELESAI' && r.tglPasang === today; }).length;
+    var myPct = pctValue(myDone, myTotal);
+
+    $('petProgLabel').textContent = 'Capaian PK Saya (' + myDone + ' dari ' + myTotal + ' PK)';
+    $('petProgPct').textContent = formatPct(myDone, myTotal);
+    $('petProgFill').style.width = Math.min(100, myPct).toFixed(1) + '%';
+    $('petStatSisa').textContent = mySisa;
+    $('petStatSla').textContent = mySla;
+    $('petStatToday').textContent = myToday;
+    $('petStatDone').textContent = myDone;
+
+    $('myPkCount').textContent = mySisa;
     $('claimPkCount').textContent = emptyRows.length;
 
     $('btnSubMyPk').classList.toggle('active', state.petugasSubTab === 'MY');
@@ -1279,52 +1299,79 @@
     $('subPaneMyPk').classList.toggle('hidden', state.petugasSubTab !== 'MY');
     $('subPaneClaimPk').classList.toggle('hidden', state.petugasSubTab !== 'CLAIM');
 
-    // Render My PK
-    var myBody = $('myPkTableBody');
-    myBody.innerHTML = '';
-    if (!myRows.length) {
-      myBody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748B">Belum ada PK atas nama Anda. Buka tab "Ambil PK Kosong" untuk mengambil tugas.</td></tr>';
-    } else {
-      myRows.forEach(function (r) {
-        var over = isRowOverSla(r);
-        var tr = document.createElement('tr');
-        if (over) tr.className = 'row-sla';
-        tr.innerHTML =
-          '<td><div class="mono" style="font-weight:700">' + esc(r.idpel) + '</div><div><strong>' + esc(r.nama) + '</strong></div></td>' +
-          '<td><strong>' + esc(r.gardu || '-') + '</strong><div style="font-size:11px;color:#64748B">' + esc(r.alamat || '-') + '</div></td>' +
-          '<td><span class="pill pill-neutral">' + esc(normalizeCategory(r.kategori)) + '</span></td>' +
-          '<td class="num"><span class="pill ' + (r.status === 'SELESAI' ? 'pill-ok' : (over ? 'pill-err' : 'pill-warn')) + '">' + (r.umurHari || 0) + ' hr</span></td>' +
-          '<td>' + (r.status === 'SELESAI' ? '<span class="pill pill-ok">Selesai ' + esc(r.tglPasang) + '</span>' : esc(r.kendala || 'Sisa aktif')) + '</td>' +
-          '<td>' + (r.status === 'SELESAI' ? '<span style="color:#64748B;font-size:11.5px">Tuntas</span>' :
-            '<div class="action-inline">' +
-            '<button type="button" class="btn-xs btn-xs-ok btn-mark-done">Pasang Hari Ini</button>' +
-            '<button type="button" class="btn-xs btn-xs-warn btn-mark-ken">Kendala</button>' +
-            '</div>') + '</td>';
+    document.querySelectorAll('[data-myfilter]').forEach(function (c) {
+      c.classList.toggle('active', c.getAttribute('data-myfilter') === state.myPkFilter);
+    });
 
-        var bDone = tr.querySelector('.btn-mark-done');
+    // Filter My PK Cards
+    var mq = $('myPkSearchInput') ? $('myPkSearchInput').value.trim().toLowerCase() : '';
+    var filteredMy = myRows.filter(function (r) {
+      if (state.myPkFilter === 'OPEN' && r.status === 'SELESAI') return false;
+      if (state.myPkFilter === 'SLA' && !isRowOverSla(r)) return false;
+      if (state.myPkFilter === 'DONE' && r.status !== 'SELESAI') return false;
+      if (mq) {
+        var hay = [r.idpel, r.noAgenda, r.nama, r.gardu, r.alamat, r.kategori, r.kendala].join(' ').toLowerCase();
+        if (hay.indexOf(mq) === -1) return false;
+      }
+      return true;
+    });
+
+    var myList = $('myPkCardList');
+    myList.innerHTML = '';
+    if (!filteredMy.length) {
+      myList.innerHTML = '<div class="pk-empty-state">Tidak ada PK pada filter ini. Cek tab <strong>Ambil PK Kosong</strong> bila ingin mengambil tugas baru.</div>';
+    } else {
+      filteredMy.forEach(function (r) {
+        var over = isRowOverSla(r);
+        var isDone = r.status === 'SELESAI';
+        var card = document.createElement('article');
+        card.className = 'pk-card ' + (isDone ? 'pk-done' : (over ? 'pk-sla' : ''));
+        card.innerHTML =
+          '<div class="pkc-top">' +
+            '<span class="pkc-idpel">' + esc(r.idpel) + '</span>' +
+            '<div class="pkc-badges">' +
+              '<span class="pill pill-neutral">' + esc(normalizeCategory(r.kategori)) + '</span>' +
+              '<span class="pill ' + (isDone ? 'pill-ok' : (over ? 'pill-err' : 'pill-warn')) + '">' +
+                (isDone ? 'Selesai' : ((r.umurHari || 0) + ' hr' + (over ? ' · SLA' : ''))) +
+              '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="pkc-name">' + esc(r.nama) + '</div>' +
+          '<div class="pkc-loc">' +
+            (r.gardu ? '<span class="pkc-gardu">' + esc(r.gardu) + (r.tiang ? (' / ' + esc(r.tiang)) : '') + '</span>' : '') +
+            esc(r.alamat || '-') +
+          '</div>' +
+          (isDone
+            ? '<div class="pkc-done-note">Terpasang pada ' + esc(r.tglPasang || '-') + '</div>'
+            : (r.kendala ? '<div class="pkc-kendala"><strong>Kendala:</strong> ' + esc(r.kendala) + '</div>' : '') +
+              '<div class="pkc-actions">' +
+                '<button type="button" class="btn-touch btn-touch-done btn-mark-done">&#10003; Pasang Hari Ini</button>' +
+                '<button type="button" class="btn-touch btn-touch-ken btn-mark-ken">&#9888; Kendala</button>' +
+              '</div>');
+
+        var bDone = card.querySelector('.btn-mark-done');
         if (bDone) {
           bDone.addEventListener('click', function () {
             apiUpdateStatus(r, todayIso(), r.kendala);
           });
         }
-        var bKen = tr.querySelector('.btn-mark-ken');
+        var bKen = card.querySelector('.btn-mark-ken');
         if (bKen) {
           bKen.addEventListener('click', function () {
-            var k = window.prompt('Masukkan keterangan kendala / verifikasi untuk IDPEL ' + r.idpel + ':', r.kendala || '');
-            if (k !== null) apiUpdateStatus(r, '', k.trim());
+            openKendalaModal(r, null);
           });
         }
-        myBody.appendChild(tr);
+        myList.appendChild(card);
       });
     }
 
-    // Render Claim Empty PK
+    // Filter Claim Empty PK Cards
     var gSel = $('claimFilterGardu');
     if (gSel) {
       var prevG = gSel.value || 'ALL';
       var gs = {};
       emptyRows.forEach(function (r) { gs[r.gardu || '-'] = true; });
-      gSel.innerHTML = '<option value="ALL">Semua Gardu</option>';
+      gSel.innerHTML = '<option value="ALL">Semua Gardu (' + emptyRows.length + ')</option>';
       Object.keys(gs).sort().forEach(function (g) {
         var opt = document.createElement('option');
         opt.value = g;
@@ -1345,26 +1392,55 @@
       return true;
     });
 
-    var cBody = $('claimPkTableBody');
-    cBody.innerHTML = '';
+    var claimList = $('claimPkCardList');
+    claimList.innerHTML = '';
     if (!filteredClaim.length) {
-      cBody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:#166534">Tidak ada PK kosong yang tersedia.</td></tr>';
+      claimList.innerHTML = '<div class="pk-empty-state">Tidak ada PK kosong yang tersedia saat ini.</div>';
     } else {
       filteredClaim.forEach(function (r) {
-        var tr = document.createElement('tr');
-        tr.innerHTML =
-          '<td><div class="mono" style="font-weight:700">' + esc(r.idpel) + '</div><div><strong>' + esc(r.nama) + '</strong></div></td>' +
-          '<td><strong>' + esc(r.gardu || '-') + '</strong><div style="font-size:11px;color:#64748B">' + esc(r.alamat || '-') + '</div></td>' +
-          '<td><span class="pill pill-neutral">' + esc(normalizeCategory(r.kategori)) + '</span></td>' +
-          '<td class="mono">' + esc(r.tglCetak || '-') + '</td>' +
-          '<td><button type="button" class="btn-xs btn-xs-navy btn-claim-one">Ambil PK</button></td>';
+        var card = document.createElement('article');
+        card.className = 'pk-card pk-empty';
+        card.innerHTML =
+          '<div class="pkc-top">' +
+            '<span class="pkc-idpel">' + esc(r.idpel) + '</span>' +
+            '<div class="pkc-badges">' +
+              '<span class="pill pill-neutral">' + esc(normalizeCategory(r.kategori)) + '</span>' +
+              '<span class="pill pill-warn">Cetak ' + esc(r.tglCetak || '-') + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="pkc-name">' + esc(r.nama) + '</div>' +
+          '<div class="pkc-loc">' +
+            (r.gardu ? '<span class="pkc-gardu">' + esc(r.gardu) + (r.tiang ? (' / ' + esc(r.tiang)) : '') + '</span>' : '') +
+            esc(r.alamat || '-') +
+          '</div>' +
+          '<div class="pkc-actions single">' +
+            '<button type="button" class="btn-touch btn-touch-claim btn-claim-one">+ Ambil PK Ini</button>' +
+          '</div>';
 
-        tr.querySelector('.btn-claim-one').addEventListener('click', function () {
+        card.querySelector('.btn-claim-one').addEventListener('click', function () {
           apiAssignPk([r], myLabel);
         });
-        cBody.appendChild(tr);
+        claimList.appendChild(card);
       });
     }
+  }
+
+  // ---- BOTTOM-SHEET MODAL CATAT KENDALA ----
+  function openKendalaModal(row, onDone) {
+    state.kendalaTargetRow = row;
+    state.kendalaOnDone = onDone || null;
+    $('kendalaModalTitle').textContent = (row.idpel || '') + ' — ' + (row.nama || '');
+    $('kendalaInputText').value = row.kendala || '';
+    document.querySelectorAll('.preset-chip').forEach(function (c) {
+      c.classList.toggle('active', c.getAttribute('data-preset') === String(row.kendala || '').toUpperCase());
+    });
+    $('kendalaModal').classList.remove('hidden');
+  }
+
+  function closeKendalaModal() {
+    $('kendalaModal').classList.add('hidden');
+    state.kendalaTargetRow = null;
+    state.kendalaOnDone = null;
   }
 
   // ---- SLIDE-OVER DRAWER (+ SALIN TAGIHAN WA + UPDATE PASANG/KENDALA) ----
@@ -1438,13 +1514,10 @@
       var bKen = tr.querySelector('.drw-ken');
       if (bKen) {
         bKen.addEventListener('click', function () {
-          var k = window.prompt('Catat kendala / verifikasi untuk IDPEL ' + r.idpel + ':', r.kendala || '');
-          if (k !== null) {
-            apiUpdateStatus(r, '', k.trim(), function () {
-              r.kendala = k.trim();
-              renderDrawerRows($('drawerSearch').value);
-            });
-          }
+          openKendalaModal(r, function (savedText) {
+            r.kendala = savedText;
+            renderDrawerRows($('drawerSearch').value);
+          });
         });
       }
       tbody.appendChild(tr);
@@ -2121,11 +2194,57 @@
       apiAssignPk(chosen, target, function () { state.assignSelected = {}; });
     });
 
-    // Petugas portal events (Opsi B)
-    $('btnSubMyPk').addEventListener('click', function () { state.petugasSubTab = 'MY'; renderPetugasPortal(); });
-    $('btnSubClaimPk').addEventListener('click', function () { state.petugasSubTab = 'CLAIM'; renderPetugasPortal(); });
+    // Petugas portal events (Opsi B — Mobile-First)
+    $('btnSubMyPk').addEventListener('click', function () { state.petugasSubTab = 'MY'; renderTabVisibility(); renderPetugasPortal(); });
+    $('btnSubClaimPk').addEventListener('click', function () { state.petugasSubTab = 'CLAIM'; renderTabVisibility(); renderPetugasPortal(); });
+    if ($('btnPetRefresh')) $('btnPetRefresh').addEventListener('click', function () { loadDataAndEnter(false); });
+    if ($('myPkSearchInput')) $('myPkSearchInput').addEventListener('input', renderPetugasPortal);
+    document.querySelectorAll('[data-myfilter]').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        state.myPkFilter = chip.getAttribute('data-myfilter');
+        renderPetugasPortal();
+      });
+    });
     $('claimFilterGardu').addEventListener('change', renderPetugasPortal);
     $('claimSearchInput').addEventListener('input', renderPetugasPortal);
+
+    // Mobile Bottom Nav (HP Petugas)
+    document.querySelectorAll('[data-mnav]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = btn.getAttribute('data-mnav');
+        if (target === 'MY') { state.activeTab = 'petugas'; state.petugasSubTab = 'MY'; renderAll(); window.scrollTo(0, 0); }
+        else if (target === 'CLAIM') { state.activeTab = 'petugas'; state.petugasSubTab = 'CLAIM'; renderAll(); window.scrollTo(0, 0); }
+        else if (target === 'ULP') { state.activeTab = 'ringkasan'; renderAll(); window.scrollTo(0, 0); }
+        else if (target === 'LOGOUT') { logout(); }
+      });
+    });
+
+    // Bottom-Sheet Modal Catat Kendala
+    $('kendalaCloseBtn').addEventListener('click', closeKendalaModal);
+    $('kendalaModal').addEventListener('click', function (e) { if (e.target === this) closeKendalaModal(); });
+    document.querySelectorAll('.preset-chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var val = chip.getAttribute('data-preset');
+        $('kendalaInputText').value = val;
+        document.querySelectorAll('.preset-chip').forEach(function (c) { c.classList.remove('active'); });
+        chip.classList.add('active');
+      });
+    });
+    $('btnKendalaSave').addEventListener('click', function () {
+      if (!state.kendalaTargetRow) return;
+      var txt = $('kendalaInputText').value.trim();
+      var row = state.kendalaTargetRow;
+      var cb = state.kendalaOnDone;
+      closeKendalaModal();
+      apiUpdateStatus(row, '', txt, function () { if (cb) cb(txt); });
+    });
+    $('btnKendalaClear').addEventListener('click', function () {
+      if (!state.kendalaTargetRow) return;
+      var row = state.kendalaTargetRow;
+      var cb = state.kendalaOnDone;
+      closeKendalaModal();
+      apiUpdateStatus(row, '', '', function () { if (cb) cb(''); });
+    });
 
     // Quick search IDPEL
     $('quickSearchInput').addEventListener('input', function () { renderQuickSearch(this.value); });
@@ -2176,7 +2295,7 @@
     $('drawerCloseBtn').addEventListener('click', closeDrawer);
     $('detailDrawer').addEventListener('click', function (e) { if (e.target === this) closeDrawer(); });
     $('drawerSearch').addEventListener('input', function () { renderDrawerRows(this.value); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeDrawer(); closeKendalaModal(); } });
 
     // Aging buttons
     document.querySelectorAll('[data-aging]').forEach(function (btn) {

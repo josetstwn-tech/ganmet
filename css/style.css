@@ -1339,3 +1339,397 @@ body.briefing-mode .table-scroll-sticky { max-height: none; }
   }
   .panel { box-shadow: none !important; break-inside: avoid; }
 }
+
+
+/* ================= V5.1 SIMPLIFIED LOGIN + MOBILE-FIRST PETUGAS UI ================= */
+.login-hint {
+  font-size: 12px;
+  color: #94A3B8;
+  margin-bottom: 16px;
+  line-height: 1.45;
+}
+
+.petugas-shell {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.pet-hero-card {
+  background: linear-gradient(135deg, #061A33 0%, #0E315B 100%);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-top: 3px solid var(--cyan-500);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  color: #F8FAFC;
+  margin-bottom: 14px;
+  box-shadow: 0 10px 26px rgba(4, 18, 36, 0.16);
+}
+
+.pet-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pet-hero-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cyan-400);
+}
+.pet-hero-name {
+  font-size: 18px;
+  font-weight: 800;
+  color: #FFFFFF;
+  margin-top: 2px;
+}
+
+.pet-progress-wrap { margin-bottom: 13px; }
+.pet-prog-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #CBD5E1;
+  margin-bottom: 5px;
+}
+.pet-prog-head strong { color: #FFFFFF; font-variant-numeric: tabular-nums; }
+.pet-prog-track {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+.pet-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--cyan-400), var(--emerald-500));
+  transition: width 0.35s ease;
+}
+
+.pet-stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.pet-stat {
+  background: rgba(4, 18, 36, 0.48);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 9px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.ps-lbl { display: block; font-size: 10.5px; color: #94A3B8; }
+.ps-val { display: block; font-size: 19px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+.pet-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: #E2E8F0;
+  padding: 4px;
+  border-radius: 11px;
+  margin-bottom: 12px;
+}
+.pet-seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: all 0.15s;
+}
+.pet-seg-btn.active {
+  background: #FFFFFF;
+  color: var(--navy-900);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+}
+.pet-seg-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--blue-500);
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+}
+.pet-seg-badge.badge-amber { background: var(--amber-500); color: #041224; }
+
+.pet-filter-bar {
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-shadow: var(--shadow-card);
+}
+.pet-search { width: 100%; height: 38px; font-size: 13.5px; }
+.pet-chip-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+.pet-chip {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pet-chip.active {
+  background: var(--navy-850);
+  border-color: var(--navy-850);
+  color: #FFFFFF;
+}
+
+.pet-claim-controls {
+  display: grid;
+  grid-template-columns: 165px 1fr;
+  gap: 8px;
+}
+.pet-claim-controls .ctrl { width: 100%; height: 38px; font-size: 13.5px; }
+.pet-claim-hint { font-size: 12px; color: var(--text-soft); }
+
+/* Mobile-First PK Cards */
+.pk-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 11px;
+}
+
+.pk-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 13px 14px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pk-card.pk-sla { border-left: 4px solid var(--red-500); }
+.pk-card.pk-done { border-left: 4px solid var(--emerald-500); opacity: 0.9; }
+.pk-card.pk-empty { border-left: 4px solid var(--cyan-500); }
+
+.pkc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pkc-idpel {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--navy-900);
+}
+.pkc-badges { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+
+.pkc-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+.pkc-loc {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.pkc-gardu {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #EFF6FF;
+  color: var(--blue-500);
+  margin-right: 5px;
+}
+.pkc-kendala {
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  color: #92400E;
+}
+.pkc-done-note {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  color: #166534;
+}
+
+.pkc-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+.pkc-actions.single { grid-template-columns: 1fr; }
+
+.btn-touch {
+  min-height: 42px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.1s, filter 0.14s;
+}
+.btn-touch:active { transform: scale(0.98); }
+.btn-touch-done { background: var(--emerald-500); color: #FFFFFF; }
+.btn-touch-done:hover { filter: brightness(0.95); }
+.btn-touch-ken { background: #FFFBEB; border-color: #F59E0B; color: #92400E; }
+.btn-touch-ken:hover { background: #FEF3C7; }
+.btn-touch-claim { background: linear-gradient(135deg, var(--navy-850), var(--blue-500)); color: #FFFFFF; }
+.btn-touch-claim:hover { filter: brightness(1.08); }
+
+.pk-empty-state {
+  grid-column: 1 / -1;
+  background: #FFFFFF;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+/* Bottom-Sheet Modal Catat Kendala */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 18, 36, 0.58);
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  backdrop-filter: blur(2px);
+}
+.sheet-card {
+  width: 100%;
+  max-width: 460px;
+  background: #FFFFFF;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(4, 18, 36, 0.35);
+}
+.sheet-head {
+  background: var(--navy-900);
+  color: #FFFFFF;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid var(--amber-500);
+}
+.sheet-eyebrow { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: #FCD34D; font-weight: 700; }
+.sheet-head h3 { font-size: 15px; font-weight: 700; margin-top: 2px; }
+.sheet-body { padding: 14px 16px 16px; }
+.preset-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 7px; }
+.preset-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.preset-chip {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.preset-chip:hover, .preset-chip.active {
+  background: var(--amber-100);
+  border-color: var(--amber-500);
+  color: var(--amber-800);
+}
+.kendala-textarea {
+  width: 100%;
+  height: auto;
+  padding: 9px 11px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  resize: vertical;
+}
+.sheet-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Mobile Bottom Nav for Petugas */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  body.role-petugas .hide-petugas-mobile { display: none !important; }
+  body.role-petugas .tb-nav { display: none !important; }
+  body.role-petugas .workspace { padding: 12px 12px 84px; }
+  body.role-petugas .mobile-bottom-nav {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--navy-950);
+    border-top: 1px solid rgba(56, 189, 248, 0.25);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    z-index: 80;
+    box-shadow: 0 -6px 20px rgba(4, 18, 36, 0.25);
+  }
+  .mnav-btn {
+    border: 0;
+    background: transparent;
+    color: #94A3B8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 5px 4px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .mnav-btn.active { color: var(--cyan-400); background: rgba(0, 168, 232, 0.14); }
+  .mnav-danger { color: #FCA5A5; }
+  .mnav-ico { font-size: 16px; line-height: 1.1; font-weight: 700; }
+  .mnav-lbl { font-size: 10.5px; font-weight: 600; }
+
+  .pet-stat-row { grid-template-columns: repeat(2, 1fr); }
+  .pet-claim-controls { grid-template-columns: 1fr; }
+  .pk-card-grid { grid-template-columns: 1fr; }
+
+  .sheet-backdrop { align-items: flex-end; padding: 0; }
+  .sheet-card { border-radius: 16px 16px 0 0; max-width: 100%; }
+}
