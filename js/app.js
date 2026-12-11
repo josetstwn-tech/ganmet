@@ -3,6 +3,7 @@
 
   var CFG = window.GANMET_CONFIG;
   var SESSION_KEY = 'ganmet_ulp_session_v5';
+  var DATA_CACHE_KEY = 'ganmet_ulp_cache_v5';
   var DONUT_CIRC = 2 * Math.PI * 48; // 301.59
 
   var state = {
@@ -214,6 +215,11 @@
       });
   }
 
+  function saveLocalCache() {
+    if (!state.data || isDemoSession()) return;
+    try { localStorage.setItem(DATA_CACHE_KEY, JSON.stringify(state.data)); } catch (e) {}
+  }
+
   function loadDataAndEnter(silent) {
     if (isDemoSession()) {
       if (!state.data) {
@@ -224,7 +230,18 @@
       return;
     }
 
-    if (!silent) showToast('Menarik data dari Google Sheets...');
+    // Stale-While-Revalidate: tampilkan cache lokal instan (<30ms) sambil sinkron di latar belakang
+    if (!state.data) {
+      try {
+        var cached = localStorage.getItem(DATA_CACHE_KEY);
+        if (cached) {
+          state.data = JSON.parse(cached);
+          enterDashboardUI();
+        }
+      } catch (e) {}
+    }
+
+    if (!silent && !state.data) showToast('Menarik data dari Google Sheets...');
     fetch(CFG.GAS_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -242,8 +259,9 @@
           return;
         }
         state.data = res;
+        saveLocalCache();
         enterDashboardUI();
-        if (silent) showToast('Data diperbarui (' + (res.meta.updatedAt || 'baru saja') + ').');
+        if (silent) showToast('Data disinkronkan (' + (res.meta.updatedAt || 'baru saja') + ').');
       })
       .catch(function (err) {
         showToast('Gagal mengambil data: ' + err.message);
@@ -298,33 +316,46 @@
     $('loginPin').value = '';
   }
 
-  // ---- WRITE BACK TO GOOGLE SHEETS (OPSI A, OPSI B, BONUS OPSIONAL) ----
+  // ---- WRITE BACK TO GOOGLE SHEETS (OPTIMISTIC UI — INSTAN TANPA TUNGGU 2X ROUND-TRIP) ----
   function apiAssignPk(items, petugasLabel, onDone) {
     if (!items.length) { showToast('Pilih minimal 1 PK terlebih dahulu.'); return; }
 
+    var petObj = (state.data.petugas || []).find(function (p) {
+      return (p.kode + ' | ' + p.nama) === petugasLabel || p.kode === petugasLabel;
+    });
+    var keySet = {};
+    items.forEach(function (it) { keySet[rowKey(it)] = true; });
+
+    // Simpan snapshot untuk rollback jika server menolak / rebutan
+    var snapshots = [];
+    var changed = 0;
+    (state.data.rows || []).forEach(function (r) {
+      if (!keySet[rowKey(r)]) return;
+      if (state.user.role === 'PETUGAS' && r.team !== 'UNASSIGNED') return;
+      snapshots.push({
+        row: r,
+        petugasRaw: r.petugasRaw,
+        kode: r.kode,
+        namaPetugas: r.namaPetugas,
+        team: r.team
+      });
+      r.petugasRaw = petugasLabel;
+      r.kode = petObj ? petObj.kode : '';
+      r.namaPetugas = petObj ? petObj.nama : petugasLabel;
+      r.team = petObj ? petObj.team : 'UNASSIGNED';
+      changed++;
+    });
+
+    if (onDone) onDone();
+    saveLocalCache();
+    renderAll();
+
     if (isDemoSession()) {
-      var petObj = (state.data.petugas || []).find(function (p) {
-        return (p.kode + ' | ' + p.nama) === petugasLabel || p.kode === petugasLabel;
-      });
-      var keySet = {};
-      items.forEach(function (it) { keySet[rowKey(it)] = true; });
-      var updated = 0;
-      (state.data.rows || []).forEach(function (r) {
-        if (!keySet[rowKey(r)]) return;
-        if (state.user.role === 'PETUGAS' && r.team !== 'UNASSIGNED') return;
-        r.petugasRaw = petugasLabel;
-        r.kode = petObj ? petObj.kode : '';
-        r.namaPetugas = petObj ? petObj.nama : petugasLabel;
-        r.team = petObj ? petObj.team : 'UNASSIGNED';
-        updated++;
-      });
-      showToast('Mode Demo: ' + updated + ' PK ditetapkan ke ' + petugasLabel + '.');
-      if (onDone) onDone();
-      renderAll();
+      showToast('Mode Demo: ' + changed + ' PK ditetapkan ke ' + petugasLabel + '.');
       return;
     }
 
-    showToast('Menyimpan pembagian ' + items.length + ' PK ke Google Sheets...');
+    showToast(changed + ' PK diproses ke ' + petugasLabel + '...');
     fetch(CFG.GAS_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -338,30 +369,60 @@
     })
       .then(function (r) { return r.json(); })
       .then(function (res) {
-        if (!res.ok) { showToast(res.error || 'Gagal menyimpan pembagian PK.'); return; }
-        var msg = res.updated + ' PK berhasil ditetapkan ke ' + res.petugasLabel + '.';
-        if (res.skipped && res.skipped.length) msg += ' (' + res.skipped.length + ' dilewati karena sudah diambil).';
-        showToast(msg);
-        if (onDone) onDone();
-        loadDataAndEnter(true);
+        if (!res.ok) {
+          snapshots.forEach(function (s) {
+            s.row.petugasRaw = s.petugasRaw;
+            s.row.kode = s.kode;
+            s.row.namaPetugas = s.namaPetugas;
+            s.row.team = s.team;
+          });
+          saveLocalCache();
+          renderAll();
+          showToast(res.error || 'Gagal menyimpan pembagian PK.');
+          return;
+        }
+        if (res.skipped && res.skipped.length) {
+          showToast(res.updated + ' tersimpan, ' + res.skipped.length + ' sudah diambil petugas lain. Menyinkronkan...');
+          loadDataAndEnter(true);
+        } else {
+          showToast('Tersimpan di Google Sheets (' + res.updated + ' PK).');
+        }
       })
       .catch(function (err) {
-        showToast('Gagal menyimpan ke Apps Script: ' + err.message);
+        snapshots.forEach(function (s) {
+          s.row.petugasRaw = s.petugasRaw;
+          s.row.kode = s.kode;
+          s.row.namaPetugas = s.namaPetugas;
+          s.row.team = s.team;
+        });
+        saveLocalCache();
+        renderAll();
+        showToast('Koneksi gagal (dibatalkan): ' + err.message);
       });
   }
 
   function apiUpdateStatus(row, tglPasang, kendala, onDone) {
+    // Snapshot sebelum update optimistik
+    var prev = {
+      tglPasang: row.tglPasang,
+      kendala: row.kendala,
+      status: row.status
+    };
+
+    if (tglPasang !== undefined) row.tglPasang = tglPasang;
+    if (kendala !== undefined) row.kendala = kendala;
+    row.status = row.tglPasang ? 'SELESAI' : (row.kendala ? 'KENDALA' : 'SISA');
+
+    saveLocalCache();
+    renderAll();
+    if (onDone) onDone();
+
     if (isDemoSession()) {
-      if (tglPasang !== undefined) row.tglPasang = tglPasang;
-      if (kendala !== undefined) row.kendala = kendala;
-      row.status = row.tglPasang ? 'SELESAI' : (row.kendala ? 'KENDALA' : 'SISA');
       showToast('Mode Demo: Status IDPEL ' + row.idpel + ' diperbarui.');
-      renderAll();
-      if (onDone) onDone();
       return;
     }
 
-    showToast('Menyimpan pembaruan IDPEL ' + row.idpel + '...');
+    showToast('Menyimpan IDPEL ' + row.idpel + '...');
     fetch(CFG.GAS_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -377,13 +438,24 @@
     })
       .then(function (r) { return r.json(); })
       .then(function (res) {
-        if (!res.ok) { showToast(res.error || 'Gagal memperbarui status.'); return; }
-        showToast('Status IDPEL ' + row.idpel + ' tersimpan di Google Sheets.');
-        loadDataAndEnter(true);
-        if (onDone) onDone();
+        if (!res.ok) {
+          row.tglPasang = prev.tglPasang;
+          row.kendala = prev.kendala;
+          row.status = prev.status;
+          saveLocalCache();
+          renderAll();
+          showToast(res.error || 'Gagal menyimpan status.');
+          return;
+        }
+        showToast('IDPEL ' + row.idpel + ' tersimpan di Google Sheets.');
       })
       .catch(function (err) {
-        showToast('Gagal memperbarui status: ' + err.message);
+        row.tglPasang = prev.tglPasang;
+        row.kendala = prev.kendala;
+        row.status = prev.status;
+        saveLocalCache();
+        renderAll();
+        showToast('Koneksi gagal (dibatalkan): ' + err.message);
       });
   }
 
