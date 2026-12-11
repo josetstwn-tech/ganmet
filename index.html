@@ -596,9 +596,19 @@
               <select id="claimFilterGardu" class="ctrl"></select>
               <input id="claimSearchInput" type="text" class="ctrl" placeholder="Cari IDPEL, nama, alamat..." />
             </div>
-            <div class="pet-claim-hint">Tap <strong>Ambil PK Ini</strong> untuk mengunci pekerjaan ke nama Anda di Google Sheets.</div>
+            <div class="pet-claim-select-row">
+              <label class="pet-select-all-lbl"><input type="checkbox" id="claimCheckAll" /> Pilih semua yang tampil (<span id="claimSelCount">0</span> dipilih)</label>
+              <button type="button" id="btnClaimBatchTop" class="btn btn-sm btn-navy hidden">Ambil Terpilih</button>
+            </div>
           </div>
           <div id="claimPkCardList" class="pk-card-grid"></div>
+          <div id="claimFloatingBar" class="claim-floating-bar hidden no-print">
+            <span id="claimFloatText">0 PK dipilih</span>
+            <div style="display:flex;gap:8px">
+              <button type="button" id="btnClaimClearSel" class="btn-top">Reset</button>
+              <button type="button" id="btnClaimBatchFloat" class="btn btn-cyan" style="height:36px">Ambil Terpilih</button>
+            </div>
+          </div>
         </div>
       </section>
 

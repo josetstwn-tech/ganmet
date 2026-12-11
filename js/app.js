@@ -22,6 +22,7 @@
     drawerRows: [],
     drawerKpi: null,
     assignSelected: {},
+    claimSelected: {},
     petugasSubTab: 'MY',
     myPkFilter: 'OPEN',
     kendalaTargetRow: null,
@@ -453,6 +454,64 @@
         row.tglPasang = prev.tglPasang;
         row.kendala = prev.kendala;
         row.status = prev.status;
+        saveLocalCache();
+        renderAll();
+        showToast('Koneksi gagal (dibatalkan): ' + err.message);
+      });
+  }
+
+  function apiUnassignPk(row) {
+    var prev = {
+      petugasRaw: row.petugasRaw,
+      kode: row.kode,
+      namaPetugas: row.namaPetugas,
+      team: row.team
+    };
+
+    // Optimistic UI: langsung kembalikan ke daftar PK kosong (<50ms)
+    row.petugasRaw = '';
+    row.kode = '';
+    row.namaPetugas = 'BELUM DI-ASSIGN';
+    row.team = 'UNASSIGNED';
+    saveLocalCache();
+    renderAll();
+
+    if (isDemoSession()) {
+      showToast('Mode Demo: PK ' + row.idpel + ' dikembalikan ke daftar kosong.');
+      return;
+    }
+
+    showToast('Membatalkan pengambilan PK ' + row.idpel + '...');
+    fetch(CFG.GAS_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'unassignPk',
+        username: state.user.username,
+        token: state.user.token,
+        noAgenda: row.noAgenda,
+        idpel: row.idpel
+      })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res.ok) {
+          row.petugasRaw = prev.petugasRaw;
+          row.kode = prev.kode;
+          row.namaPetugas = prev.namaPetugas;
+          row.team = prev.team;
+          saveLocalCache();
+          renderAll();
+          showToast(res.error || 'Gagal membatalkan PK.');
+          return;
+        }
+        showToast('PK ' + row.idpel + ' dilepas kembali ke daftar kosong.');
+      })
+      .catch(function (err) {
+        row.petugasRaw = prev.petugasRaw;
+        row.kode = prev.kode;
+        row.namaPetugas = prev.namaPetugas;
+        row.team = prev.team;
         saveLocalCache();
         renderAll();
         showToast('Koneksi gagal (dibatalkan): ' + err.message);
@@ -1414,12 +1473,14 @@
             esc(r.alamat || '-') +
           '</div>' +
           (isDone
-            ? '<div class="pkc-done-note">Terpasang pada ' + esc(r.tglPasang || '-') + '</div>'
+            ? '<div class="pkc-done-note">Terpasang pada ' + esc(r.tglPasang || '-') + '</div>' +
+              (r.tglPasang === today ? '<button type="button" class="btn-touch-undo btn-undo-pasang">Batalkan Status Pasang (Undo)</button>' : '')
             : (r.kendala ? '<div class="pkc-kendala"><strong>Kendala:</strong> ' + esc(r.kendala) + '</div>' : '') +
               '<div class="pkc-actions">' +
                 '<button type="button" class="btn-touch btn-touch-done btn-mark-done">&#10003; Pasang Hari Ini</button>' +
                 '<button type="button" class="btn-touch btn-touch-ken btn-mark-ken">&#9888; Kendala</button>' +
-              '</div>');
+              '</div>' +
+              '<button type="button" class="btn-touch-cancel btn-unclaim-pk">Batal Ambil PK</button>');
 
         var bDone = card.querySelector('.btn-mark-done');
         if (bDone) {
@@ -1431,6 +1492,22 @@
         if (bKen) {
           bKen.addEventListener('click', function () {
             openKendalaModal(r, null);
+          });
+        }
+        var bUnclaim = card.querySelector('.btn-unclaim-pk');
+        if (bUnclaim) {
+          bUnclaim.addEventListener('click', function () {
+            if (window.confirm('Lepas PK IDPEL ' + r.idpel + ' (' + r.nama + ') kembali ke daftar kosong?')) {
+              apiUnassignPk(r);
+            }
+          });
+        }
+        var bUndo = card.querySelector('.btn-undo-pasang');
+        if (bUndo) {
+          bUndo.addEventListener('click', function () {
+            if (window.confirm('Batalkan status pasang hari ini untuk IDPEL ' + r.idpel + ' (' + r.nama + ')?')) {
+              apiUpdateStatus(r, '', r.kendala);
+            }
           });
         }
         myList.appendChild(card);
@@ -1464,17 +1541,41 @@
       return true;
     });
 
+    // Bersihkan pilihan yang sudah tidak ada di filteredClaim
+    var validKeys = {};
+    filteredClaim.forEach(function (r) { validKeys[rowKey(r)] = true; });
+    Object.keys(state.claimSelected).forEach(function (k) { if (!validKeys[k]) delete state.claimSelected[k]; });
+    var selKeys = Object.keys(state.claimSelected);
+    var selCount = selKeys.length;
+
+    if ($('claimSelCount')) $('claimSelCount').textContent = selCount;
+    if ($('claimCheckAll')) $('claimCheckAll').checked = filteredClaim.length > 0 && selCount === filteredClaim.length;
+    if ($('btnClaimBatchTop')) {
+      $('btnClaimBatchTop').classList.toggle('hidden', selCount === 0);
+      $('btnClaimBatchTop').textContent = 'Ambil ' + selCount + ' PK Terpilih';
+    }
+    if ($('claimFloatingBar')) {
+      $('claimFloatingBar').classList.toggle('hidden', selCount === 0 || state.petugasSubTab !== 'CLAIM' || state.activeTab !== 'petugas');
+      $('claimFloatText').textContent = selCount + ' PK dipilih';
+      $('btnClaimBatchFloat').textContent = 'Ambil ' + selCount + ' PK';
+    }
+
     var claimList = $('claimPkCardList');
     claimList.innerHTML = '';
     if (!filteredClaim.length) {
       claimList.innerHTML = '<div class="pk-empty-state">Tidak ada PK kosong yang tersedia saat ini.</div>';
     } else {
       filteredClaim.forEach(function (r) {
+        var rk = rowKey(r);
+        var isChk = !!state.claimSelected[rk];
         var card = document.createElement('article');
-        card.className = 'pk-card pk-empty';
+        card.className = 'pk-card pk-empty' + (isChk ? ' pk-selected' : '');
         card.innerHTML =
           '<div class="pkc-top">' +
-            '<span class="pkc-idpel">' + esc(r.idpel) + '</span>' +
+            '<label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">' +
+              '<input type="checkbox" class="pkc-chk" ' + (isChk ? 'checked' : '') + ' />' +
+              '<span class="pkc-idpel">' + esc(r.idpel) + '</span>' +
+            '</label>' +
             '<div class="pkc-badges">' +
               '<span class="pill pill-neutral">' + esc(normalizeCategory(r.kategori)) + '</span>' +
               '<span class="pill pill-warn">Cetak ' + esc(r.tglCetak || '-') + '</span>' +
@@ -1489,7 +1590,13 @@
             '<button type="button" class="btn-touch btn-touch-claim btn-claim-one">+ Ambil PK Ini</button>' +
           '</div>';
 
+        card.querySelector('.pkc-chk').addEventListener('change', function () {
+          if (this.checked) state.claimSelected[rk] = true;
+          else delete state.claimSelected[rk];
+          renderPetugasPortal();
+        });
         card.querySelector('.btn-claim-one').addEventListener('click', function () {
+          delete state.claimSelected[rk];
           apiAssignPk([r], myLabel);
         });
         claimList.appendChild(card);
@@ -2277,8 +2384,40 @@
         renderPetugasPortal();
       });
     });
-    $('claimFilterGardu').addEventListener('change', renderPetugasPortal);
+    $('claimFilterGardu').addEventListener('change', function () { state.claimSelected = {}; renderPetugasPortal(); });
     $('claimSearchInput').addEventListener('input', renderPetugasPortal);
+
+    function getVisibleClaimRows() {
+      var all = (state.data && state.data.rows) ? state.data.rows : [];
+      var cg = $('claimFilterGardu') ? $('claimFilterGardu').value : 'ALL';
+      var cq = $('claimSearchInput') ? $('claimSearchInput').value.trim().toLowerCase() : '';
+      return all.filter(function (r) {
+        if (r.team !== 'UNASSIGNED' || r.status === 'SELESAI') return false;
+        if (cg !== 'ALL' && (r.gardu || '-') !== cg) return false;
+        if (cq) {
+          var hay = [r.idpel, r.noAgenda, r.nama, r.gardu, r.alamat, r.kategori].join(' ').toLowerCase();
+          if (hay.indexOf(cq) === -1) return false;
+        }
+        return true;
+      });
+    }
+    if ($('claimCheckAll')) {
+      $('claimCheckAll').addEventListener('change', function () {
+        var list = getVisibleClaimRows();
+        if (this.checked) { list.forEach(function (r) { state.claimSelected[rowKey(r)] = true; }); }
+        else { state.claimSelected = {}; }
+        renderPetugasPortal();
+      });
+    }
+    function submitBatchClaim() {
+      var chosen = getVisibleClaimRows().filter(function (r) { return !!state.claimSelected[rowKey(r)]; });
+      if (!chosen.length) { showToast('Centang minimal 1 PK.'); return; }
+      var myLabel = state.user.petugasLabel || state.user.nama || state.user.kodePetugas;
+      apiAssignPk(chosen, myLabel, function () { state.claimSelected = {}; });
+    }
+    if ($('btnClaimBatchTop')) $('btnClaimBatchTop').addEventListener('click', submitBatchClaim);
+    if ($('btnClaimBatchFloat')) $('btnClaimBatchFloat').addEventListener('click', submitBatchClaim);
+    if ($('btnClaimClearSel')) $('btnClaimClearSel').addEventListener('click', function () { state.claimSelected = {}; renderPetugasPortal(); });
 
     // Mobile Bottom Nav (HP Petugas)
     document.querySelectorAll('[data-mnav]').forEach(function (btn) {
