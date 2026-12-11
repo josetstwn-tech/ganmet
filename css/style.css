@@ -1179,3 +1179,163 @@ body.briefing-mode .table-scroll-sticky { max-height: none; }
   .quick-search-wrap { width: 100%; }
   .donut-stats { grid-template-columns: repeat(3, 1fr); }
 }
+
+
+/* ================= V5 ADDITIONS (ASSIGN, PETUGAS, RUN-RATE, PRINT) ================= */
+.role-tabs-3 { grid-template-columns: repeat(3, 1fr); }
+.demo-btns-3 { grid-template-columns: repeat(3, 1fr); }
+
+.nav-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--amber-500);
+  color: #041224;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.mom-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7DD3FC;
+  white-space: nowrap;
+}
+.mom-pill.mom-down {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #FCD34D;
+}
+
+.runrate-bar {
+  font-size: 11.5px;
+  color: #CBD5E1;
+  background: rgba(4, 18, 36, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.runrate-bar strong { color: #FFFFFF; }
+
+.notice-err {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  border-left-color: var(--red-500);
+  color: #991B1B;
+}
+
+.assign-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.assign-action-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: #F0F9FF;
+  border-bottom: 1px solid #BAE6FD;
+}
+
+.action-inline {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+
+.btn-xs {
+  height: 25px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  background: #FFFFFF;
+  color: var(--text-main);
+  cursor: pointer;
+}
+.btn-xs:hover { background: #F1F5F9; }
+.btn-xs-ok {
+  background: var(--emerald-100);
+  border-color: #86EFAC;
+  color: var(--emerald-800);
+}
+.btn-xs-ok:hover { background: #BBF7D0; }
+.btn-xs-warn {
+  background: var(--amber-100);
+  border-color: #FCD34D;
+  color: var(--amber-800);
+}
+.btn-xs-warn:hover { background: #FDE68A; }
+.btn-xs-navy {
+  background: var(--navy-850);
+  border-color: var(--navy-850);
+  color: #FFFFFF;
+}
+.btn-xs-navy:hover { background: var(--navy-800); }
+
+.hbar-item.clickable {
+  cursor: pointer;
+  padding: 5px 7px;
+  border-radius: 7px;
+  transition: background 0.14s;
+}
+.hbar-item.clickable:hover { background: #F1F5F9; }
+
+/* ================= PRINT / PDF INK-SAVING MODE ================= */
+.print-only-header { display: none; }
+
+@media print {
+  body { background: #FFFFFF !important; color: #0F172A !important; font-size: 11pt; }
+  .no-print, .topbar, .control-bar, .drawer-backdrop, .toast { display: none !important; }
+  .print-only-header {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid #061A33;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .hero-band {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border: 1px solid #CBD5E1 !important;
+    padding: 10px !important;
+    margin-bottom: 12px;
+  }
+  .bento-card {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border: 1px solid #CBD5E1 !important;
+  }
+  .bento-eyebrow, .donut-pct, .dstat-val, .hcat-name, .hcat-meta strong, .sla-val, .runrate-bar strong {
+    color: #0F172A !important;
+  }
+  .bento-period, .dstat-lbl, .hcat-meta, .sla-lbl, .sla-sub, .runrate-bar {
+    color: #475569 !important;
+  }
+  .dstat, .sla-metric, .hcat-row, .runrate-bar {
+    background: #F8FAFC !important;
+    border: 1px solid #E2E8F0 !important;
+  }
+  .table-scroll-sticky { max-height: none !important; overflow: visible !important; }
+  tfoot tr.total-row td {
+    position: static !important;
+    background: #EBF3FA !important;
+    color: #061A33 !important;
+  }
+  .panel { box-shadow: none !important; break-inside: avoid; }
+}
