@@ -427,15 +427,18 @@
     fetch(CFG.GAS_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        action: 'updateStatus',
-        username: state.user.username,
-        token: state.user.token,
-        noAgenda: row.noAgenda,
-        idpel: row.idpel,
-        tglPasang: tglPasang,
-        kendala: kendala
-      })
+      body: JSON.stringify((function () {
+        var p = {
+          action: 'updateStatus',
+          username: state.user.username,
+          token: state.user.token,
+          noAgenda: row.noAgenda,
+          idpel: row.idpel
+        };
+        if (tglPasang !== undefined) p.tglPasang = tglPasang;
+        if (kendala !== undefined) p.kendala = kendala;
+        return p;
+      })())
     })
       .then(function (r) { return r.json(); })
       .then(function (res) {
@@ -1473,21 +1476,13 @@
             esc(r.alamat || '-') +
           '</div>' +
           (isDone
-            ? '<div class="pkc-done-note">Terpasang pada ' + esc(r.tglPasang || '-') + '</div>' +
-              (r.tglPasang === today ? '<button type="button" class="btn-touch-undo btn-undo-pasang">Batalkan Status Pasang (Undo)</button>' : '')
+            ? '<div class="pkc-done-note">Terpasang pada ' + esc(r.tglPasang || '-') + ' (Terverifikasi Admin)</div>'
             : (r.kendala ? '<div class="pkc-kendala"><strong>Kendala:</strong> ' + esc(r.kendala) + '</div>' : '') +
               '<div class="pkc-actions">' +
-                '<button type="button" class="btn-touch btn-touch-done btn-mark-done">&#10003; Pasang Hari Ini</button>' +
-                '<button type="button" class="btn-touch btn-touch-ken btn-mark-ken">&#9888; Kendala</button>' +
-              '</div>' +
-              '<button type="button" class="btn-touch-cancel btn-unclaim-pk">Batal Ambil PK</button>');
+                '<button type="button" class="btn-touch btn-touch-ken btn-mark-ken">&#9888; Catat Kendala</button>' +
+                '<button type="button" class="btn-touch btn-touch-cancel btn-unclaim-pk" style="margin-top:0">Batal Ambil PK</button>' +
+              '</div>');
 
-        var bDone = card.querySelector('.btn-mark-done');
-        if (bDone) {
-          bDone.addEventListener('click', function () {
-            apiUpdateStatus(r, todayIso(), r.kendala);
-          });
-        }
         var bKen = card.querySelector('.btn-mark-ken');
         if (bKen) {
           bKen.addEventListener('click', function () {
@@ -1499,14 +1494,6 @@
           bUnclaim.addEventListener('click', function () {
             if (window.confirm('Lepas PK IDPEL ' + r.idpel + ' (' + r.nama + ') kembali ke daftar kosong?')) {
               apiUnassignPk(r);
-            }
-          });
-        }
-        var bUndo = card.querySelector('.btn-undo-pasang');
-        if (bUndo) {
-          bUndo.addEventListener('click', function () {
-            if (window.confirm('Batalkan status pasang hari ini untuk IDPEL ' + r.idpel + ' (' + r.nama + ')?')) {
-              apiUpdateStatus(r, '', r.kendala);
             }
           });
         }
@@ -1678,7 +1665,7 @@
         '<td><span class="pill pill-neutral">' + esc(normalizeCategory(r.kategori)) + '</span><div style="font-size:11px;color:#64748B;margin-top:2px">' + esc(r.tglCetak || '-') + '</div></td>' +
         '<td class="num"><span class="pill ' + (r.status === 'SELESAI' ? 'pill-ok' : (over ? 'pill-err' : 'pill-warn')) + '">' + (r.umurHari || 0) + ' hr</span></td>' +
         '<td><div>' + esc(r.kendala || (r.status === 'SELESAI' ? 'Selesai ' + r.tglPasang : '-')) + '</div>' +
-        (editable ? '<div class="action-inline"><button type="button" class="btn-xs btn-xs-ok drw-done">Pasang Hari Ini</button><button type="button" class="btn-xs btn-xs-warn drw-ken">Kendala</button></div>' : '') +
+        (editable ? '<div class="action-inline">' + (state.user && state.user.role === 'ADMIN' ? '<button type="button" class="btn-xs btn-xs-ok drw-done">Pasang Hari Ini</button>' : '') + '<button type="button" class="btn-xs btn-xs-warn drw-ken">Kendala</button></div>' : '') +
         '</td>';
 
       var bDone = tr.querySelector('.drw-done');
@@ -2447,14 +2434,14 @@
       var row = state.kendalaTargetRow;
       var cb = state.kendalaOnDone;
       closeKendalaModal();
-      apiUpdateStatus(row, '', txt, function () { if (cb) cb(txt); });
+      apiUpdateStatus(row, undefined, txt, function () { if (cb) cb(txt); });
     });
     $('btnKendalaClear').addEventListener('click', function () {
       if (!state.kendalaTargetRow) return;
       var row = state.kendalaTargetRow;
       var cb = state.kendalaOnDone;
       closeKendalaModal();
-      apiUpdateStatus(row, '', '', function () { if (cb) cb(''); });
+      apiUpdateStatus(row, undefined, '', function () { if (cb) cb(''); });
     });
 
     // Quick search IDPEL
