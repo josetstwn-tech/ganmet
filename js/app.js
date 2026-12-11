@@ -1480,7 +1480,9 @@
             : (r.kendala ? '<div class="pkc-kendala"><strong>Kendala:</strong> ' + esc(r.kendala) + '</div>' : '') +
               '<div class="pkc-actions">' +
                 '<button type="button" class="btn-touch btn-touch-ken btn-mark-ken">&#9888; Catat Kendala</button>' +
-                '<button type="button" class="btn-touch btn-touch-cancel btn-unclaim-pk" style="margin-top:0">Batal Ambil PK</button>' +
+                ((r.umurHari || 0) > 4
+                  ? '<button type="button" class="btn-touch btn-touch-locked" disabled title="PK lewat 4 hari — hubungi Admin Yanbung">&#128274; Terkunci (&gt;4 hr)</button>'
+                  : '<button type="button" class="btn-touch btn-touch-cancel btn-unclaim-pk" style="margin-top:0">Batal Ambil PK</button>') +
               '</div>');
 
         var bKen = card.querySelector('.btn-mark-ken');

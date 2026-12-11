@@ -1816,3 +1816,11 @@ body.briefing-mode .table-scroll-sticky { max-height: none; }
   margin-top: 2px;
 }
 .btn-touch-undo:hover { background: #FEF3C7; }
+
+.btn-touch-locked {
+  background: #F1F5F9 !important;
+  border-color: #CBD5E1 !important;
+  color: #64748B !important;
+  cursor: not-allowed !important;
+  opacity: 0.85;
+}
